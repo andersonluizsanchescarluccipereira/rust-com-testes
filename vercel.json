@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run build && pwd && ls -la dist",
   "outputDirectory": "dist",
   "installCommand": "npm install --ignore-scripts"
 }

@@ -12,6 +12,19 @@ for (const lesson of lessons) {
 }
 await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
-await cp(path.join(root,'site'),out,{recursive:true});
+const siteDir = path.join(root,'site');
+await cp(siteDir,out,{recursive:true,filter:(src)=>src !== path.join(siteDir,'dist')});
 await writeFile(path.join(out,'lessons.json'),JSON.stringify(lessons));
 console.log('Built static site:',lessons.length,'chapters');
+
+// npm always runs scripts from the package root, but Vercel looks for the output
+// directory inside the project's configured Root Directory. If the build was
+// launched from a subfolder (INIT_CWD), mirror dist there so it is found either way.
+const launchDir = path.resolve(process.env.INIT_CWD ?? root);
+const relative = path.relative(root, launchDir);
+if (relative && !relative.startsWith('..') && !path.isAbsolute(relative)) {
+  const mirror = path.join(launchDir, 'dist');
+  await rm(mirror, { recursive: true, force: true });
+  await cp(out, mirror, { recursive: true });
+  console.log('Mirrored output to', path.relative(root, mirror));
+}

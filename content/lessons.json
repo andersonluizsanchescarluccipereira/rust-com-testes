@@ -1,0 +1,557 @@
+[
+  {
+    "group": "Fundamentos",
+    "slug": "primeiro-teste",
+    "title": "Cargo e o primeiro teste",
+    "minutes": 25,
+    "goal": "Preparar o ambiente e experimentar o ciclo Red → Green → Refactor.",
+    "concept": "Cargo organiza pacotes, resolve dependências, compila e executa testes. Um crate é uma unidade de compilação; um pacote pode conter uma biblioteca e binários. TDD começa com um comportamento observável, não com a implementação.",
+    "steps": [
+      "Instale Rust pelo rustup e verifique rustc --version e cargo --version.",
+      "Execute cargo new --lib saudacao e substitua src/lib.rs pelo teste abaixo, sem a função greet. Rode cargo test: a ausência da função deve impedir a compilação.",
+      "Declare greet, retorne inicialmente um valor incorreto e observe a falha. Implemente o resultado e rode cargo test novamente.",
+      "Refatore sem mudar o contrato; use cargo fmt e cargo clippy."
+    ],
+    "code": "pub fn greet(name: &str) -> String {\n    format!(\"Olá, {name}!\")\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn greets_person() {\n        assert_eq!(greet(\"Malu\"), \"Olá, Malu!\");\n    }\n}",
+    "exercise": "Escreva um teste para nome vazio que exija “Olá, visitante!”. Só depois altere greet. Rode os dois testes.",
+    "java": "JUnit: @Test e assertEquals(\"Olá, Malu!\", greet(\"Malu\")); Maven/Gradle executam a suíte.",
+    "dotnet": "xUnit: [Fact] e Assert.Equal(\"Olá, Malu!\", Greet(\"Malu\")); dotnet test executa a suíte.",
+    "ref": "https://doc.rust-lang.org/book/ch11-00-testing.html",
+    "extra": null
+  },
+  {
+    "group": "Fundamentos",
+    "slug": "tipos-funcoes",
+    "title": "Tipos, funções e overflow",
+    "minutes": 35,
+    "goal": "Escolher tipos adequados e tratar overflow explicitamente.",
+    "concept": "Rust distingue inteiros com e sem sinal e suas larguras. Funções retornam a última expressão sem ponto e vírgula. Operações com overflow merecem um contrato explícito; checked_add retorna None se a soma não couber.",
+    "steps": [
+      "Comece pelo caso 100 + 200.",
+      "Escreva o caso u64::MAX + 1 e observe por que uma simples soma é insuficiente.",
+      "Use checked_add para transformar o overflow em valor previsível."
+    ],
+    "code": "pub fn total_cents(a: u64, b: u64) -> Option<u64> {\n    a.checked_add(b)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn normal_sum() {\n        assert_eq!(total_cents(100, 200), Some(300));\n    }\n\n    #[test]\n    fn overflow_is_explicit() {\n        assert_eq!(total_cents(u64::MAX, 1), None);\n    }\n}",
+    "exercise": "Implemente total com três parcelas e propague None quando qualquer soma exceder u64. Teste zero e o limite.",
+    "java": "Math.addExact(long, long) lança ArithmeticException em overflow; long é assinado.",
+    "dotnet": "checked(a + b) lança OverflowException no contexto checked; ulong representa inteiro sem sinal.",
+    "ref": "https://doc.rust-lang.org/book/ch03-02-data-types.html",
+    "extra": null
+  },
+  {
+    "group": "Fundamentos",
+    "slug": "controle-fluxo",
+    "title": "Controle de fluxo e pattern matching",
+    "minutes": 30,
+    "goal": "Expressar regras por meio de match, if e intervalos.",
+    "concept": "match exige cobertura dos padrões possíveis. Em vez de encadear condições sem documentação, modele intervalos e explicite limites. O resultado de match pode ser retornado diretamente.",
+    "steps": [
+      "Teste 0 e 500 para estabelecer o primeiro intervalo.",
+      "Adicione casos nas fronteiras 999, 1000 e 2000.",
+      "Substitua ifs por match e confirme os resultados."
+    ],
+    "code": "pub fn shipping_fee(total_cents: u64) -> u64 {\n    match total_cents {\n        0..=999 => 300,\n        1000..=1999 => 100,\n        _ => 0,\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn boundary_cases() {\n        for (total, expected) in [(0, 300), (999, 300), (1000, 100),\n                                  (1999, 100), (2000, 0)] {\n            assert_eq!(shipping_fee(total), expected);\n        }\n    }\n}",
+    "exercise": "Adicione uma regra de entrega grátis a partir de 1500 e atualize os casos nas fronteiras.",
+    "java": "switch expressions e pattern matching oferecem expressão de ramificação; testes parametrizados com JUnit.",
+    "dotnet": "switch expressions com padrões relacionais permitem escrever regras semelhantes; Theory/InlineData no xUnit.",
+    "ref": "https://doc.rust-lang.org/book/ch19-00-patterns.html",
+    "extra": null
+  },
+  {
+    "group": "Fundamentos",
+    "slug": "strings-unicode",
+    "title": "Strings, slices e Unicode",
+    "minutes": 40,
+    "goal": "Entender String, &str, bytes e caracteres.",
+    "concept": "String é um buffer UTF-8 pertencente ao dono; &str é uma visão emprestada. len() mede bytes, chars() percorre valores escalares Unicode, não necessariamente grafemas visuais. Não indexe texto por posição de byte arbitrária.",
+    "steps": [
+      "Teste o nome ASCII e o nome acentuado.",
+      "Use trim para ignorar espaços antes de contar caracteres.",
+      "Compare resultados de len() e chars().count()."
+    ],
+    "code": "pub fn normalized_name(name: &str) -> String {\n    name.trim().to_lowercase()\n}\n\npub fn scalar_count(text: &str) -> usize {\n    text.chars().count()\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn trims_and_lowercases() {\n        assert_eq!(normalized_name(\"  Érica  \"), \"érica\");\n    }\n\n    #[test]\n    fn utf8_is_not_byte_count() {\n        assert_eq!(\"é\".len(), 2);\n        assert_eq!(scalar_count(\"é\"), 1);\n    }\n}",
+    "exercise": "Teste uma letra com acento combinante. Explique por que dois valores escalares podem formar um único grafema. Pesquise unicode-segmentation.",
+    "java": "String usa unidades UTF-16; length() não mede necessariamente caracteres Unicode completos. codePoints() percorre code points.",
+    "dotnet": "string também usa UTF-16; EnumerateRunes() percorre escalares Unicode.",
+    "ref": "https://doc.rust-lang.org/book/ch08-02-strings.html",
+    "extra": null
+  },
+  {
+    "group": "Fundamentos",
+    "slug": "colecoes",
+    "title": "Vetores, HashMap e conjuntos",
+    "minutes": 40,
+    "goal": "Selecionar coleções de acordo com o comportamento necessário.",
+    "concept": "Vec<T> é uma sequência dinâmica; HashMap<K,V> associa chave e valor; HashSet<T> guarda valores distintos. O acesso seguro get devolve Option, diferentemente de indexação que pode entrar em pânico.",
+    "steps": [
+      "Crie um teste para nomes repetidos.",
+      "Use entry().or_insert(0) para evitar lógica duplicada para chave presente e ausente.",
+      "Teste entrada vazia e não dependa da ordem de iteração de HashMap."
+    ],
+    "code": "use std::collections::HashMap;\n\npub fn frequencies<'a>(items: &'a [&'a str]) -> HashMap<&'a str, usize> {\n    let mut counts = HashMap::new();\n    for &item in items {\n        *counts.entry(item).or_insert(0) += 1;\n    }\n    counts\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn counts_duplicates() {\n        let counts = frequencies(&[\"a\", \"b\", \"a\"]);\n        assert_eq!(counts.get(\"a\"), Some(&2));\n        assert_eq!(counts.get(\"missing\"), None);\n    }\n\n    #[test]\n    fn empty() {\n        assert!(frequencies(&[]).is_empty());\n    }\n}",
+    "exercise": "Implemente unique_ids usando HashSet e teste registros duplicados e entrada vazia.",
+    "java": "ArrayList, HashMap e HashSet; Map.merge é útil para frequência, mas a sincronização é responsabilidade do design.",
+    "dotnet": "List<T>, Dictionary<TKey,TValue> e HashSet<T>; TryGetValue evita exceção em chave ausente.",
+    "ref": "https://doc.rust-lang.org/book/ch08-00-common-collections.html",
+    "extra": null
+  },
+  {
+    "group": "Modelo de memória",
+    "slug": "ownership",
+    "title": "Ownership, move e Copy",
+    "minutes": 45,
+    "goal": "Entender transferência de propriedade sem coletor de lixo obrigatório.",
+    "concept": "Cada valor tem um proprietário. Quando um String é movido, a origem deixa de ser utilizável; valores Copy podem ser duplicados implicitamente. Drop ocorre normalmente ao deixar o escopo. Isso não significa ausência de alocações ou vazamentos em todos os programas.",
+    "steps": [
+      "Passe um String para consume e observe que a função assume a propriedade.",
+      "Tente usar a variável depois da chamada num teste: o compilador rejeitará o uso após move.",
+      "Experimente retornar o valor para transferir a propriedade novamente."
+    ],
+    "code": "pub fn consume(value: String) -> usize {\n    value.len()\n}\n\npub fn give_back(value: String) -> String {\n    value\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn owned_value_can_be_returned() {\n        let name = String::from(\"Rust\");\n        let recovered = give_back(name);\n        assert_eq!(consume(recovered), 4);\n    }\n\n    #[test]\n    fn integer_is_copy() {\n        let n = 10;\n        let another = n;\n        assert_eq!(n + another, 20);\n    }\n}",
+    "exercise": "Crie uma função que recebe um Vec<i32>, retorna o vetor e seu tamanho sem cloná-lo. Identifique o ponto em que a propriedade se move.",
+    "java": "Referências para objetos normalmente podem ser copiadas e compartilham o mesmo objeto; GC gerencia a memória.",
+    "dotnet": "Tipos por referência também podem compartilhar instâncias; tipos por valor têm semântica distinta. Não é o mesmo modelo de move.",
+    "ref": "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html",
+    "extra": "Experimento que deve falhar: let s = String::from(\"a\"); let t = s; println!(\"{s}\");"
+  },
+  {
+    "group": "Modelo de memória",
+    "slug": "borrowing",
+    "title": "Borrowing e referências mutáveis",
+    "minutes": 45,
+    "goal": "Evitar cópias desnecessárias e proteger acesso mutável.",
+    "concept": "Uma referência &T empresta acesso compartilhado; &mut T empresta acesso exclusivo durante seu uso. O compilador analisa o tempo de uso das referências e impede combinações incompatíveis. Mutabilidade interior é uma técnica separada.",
+    "steps": [
+      "Escreva o teste que lê o saldo sem consumir a conta.",
+      "Use &mut para atualizar um saldo existente.",
+      "Tente manter duas referências mutáveis usadas simultaneamente e leia a mensagem do compilador."
+    ],
+    "code": "pub fn balance(cents: &u64) -> u64 {\n    *cents\n}\n\npub fn deposit(cents: &mut u64, amount: u64) -> bool {\n    if let Some(next) = cents.checked_add(amount) {\n        *cents = next;\n        true\n    } else {\n        false\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn reads_and_updates() {\n        let mut account = 100;\n        assert_eq!(balance(&account), 100);\n        assert!(deposit(&mut account, 40));\n        assert_eq!(account, 140);\n    }\n\n    #[test]\n    fn overflow_preserves_state() {\n        let mut account = u64::MAX;\n        assert!(!deposit(&mut account, 1));\n        assert_eq!(account, u64::MAX);\n    }\n}",
+    "exercise": "Implemente withdraw(&mut u64, amount: u64) e garanta que saldo insuficiente não altera o estado.",
+    "java": "Passar referência a objeto não garante exclusividade. Use encapsulamento, imutabilidade ou mecanismos de sincronização.",
+    "dotnet": "C# ref/in permite passagem por referência, mas não reproduz as garantias de borrowing do Rust.",
+    "ref": "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html",
+    "extra": null
+  },
+  {
+    "group": "Modelo de memória",
+    "slug": "lifetimes",
+    "title": "Lifetimes e slices emprestados",
+    "minutes": 50,
+    "goal": "Relacionar a validade da referência retornada à entrada.",
+    "concept": "Lifetimes são relações verificadas pelo compilador sobre referências; anotações não aumentam a duração de valores. Quando há várias entradas emprestadas, explicite de onde o retorno pode vir.",
+    "steps": [
+      "Comece com uma função que retorna o maior texto sem alocar.",
+      "Observe o erro de anotação ausente com duas entradas emprestadas.",
+      "Adicione 'a para relacionar as entradas e o retorno."
+    ],
+    "code": "pub fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() >= b.len() { a } else { b }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn returns_input_slice() {\n        let label = String::from(\"rust\");\n        assert_eq!(longest(&label, \"go\"), \"rust\");\n    }\n\n    #[test]\n    fn ties_choose_first() {\n        assert_eq!(longest(\"ab\", \"cd\"), \"ab\");\n    }\n}",
+    "exercise": "Implemente first_word(&str) -> &str sem alocar. Teste string vazia e espaços iniciais. Tente devolver uma referência a uma String local e leia o erro.",
+    "java": "GC mantém objetos vivos enquanto alcançáveis; não há anotação geral equivalente para lifetimes.",
+    "dotnet": "Span<T> e ref struct têm restrições de escape, mas não equivalem ao sistema geral de lifetimes.",
+    "ref": "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html",
+    "extra": null
+  },
+  {
+    "group": "Modelo de memória",
+    "slug": "smart-pointers",
+    "title": "Box, Rc, Arc e Drop",
+    "minutes": 40,
+    "goal": "Escolher propriedade única indireta ou compartilhada.",
+    "concept": "Box<T> possui seu valor no heap; Rc<T> permite referências fortes compartilhadas em uma thread; Arc<T> faz contagem de referências atomicamente. Arc não torna automaticamente o conteúdo mutável ou thread-safe. Ciclos de referências fortes podem vazar.",
+    "steps": [
+      "Modele dois donos de uma configuração com Rc::clone.",
+      "Verifique a contagem de referências antes e depois de descartar um dono.",
+      "Use Arc para transferir valores compartilhados entre threads."
+    ],
+    "code": "use std::rc::Rc;\n\npub fn shared_config() -> (Rc<String>, Rc<String>) {\n    let config = Rc::new(String::from(\"production\"));\n    let second = Rc::clone(&config);\n    (config, second)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn same_allocation() {\n        let (a, b) = shared_config();\n        assert!(Rc::ptr_eq(&a, &b));\n        assert_eq!(Rc::strong_count(&a), 2);\n        drop(b);\n        assert_eq!(Rc::strong_count(&a), 1);\n    }\n}",
+    "exercise": "Substitua Rc por Arc, clone o valor e leia-o em std::thread::spawn; faça join e valide o retorno.",
+    "java": "Referências fortes/fracas no GC; try-with-resources fecha recursos AutoCloseable de maneira determinística.",
+    "dotnet": "GC e WeakReference; using fecha IDisposable. O descarte de recurso não é equivalente ao GC de memória.",
+    "ref": "https://doc.rust-lang.org/book/ch15-00-smart-pointers.html",
+    "extra": null
+  },
+  {
+    "group": "Modelagem e APIs",
+    "slug": "structs",
+    "title": "Structs, impl e invariantes",
+    "minutes": 45,
+    "goal": "Modelar entidades que preservam suas regras internas.",
+    "concept": "struct reúne dados; impl agrega métodos. Campos privados e construtores validados permitem proteger invariantes. Dinheiro é representado aqui em centavos inteiros para evitar erros de arredondamento de ponto flutuante.",
+    "steps": [
+      "Teste criação de valor positivo e rejeição de zero.",
+      "Mantenha o campo privado e disponibilize apenas acesso necessário.",
+      "Faça o construtor retornar Result em vez de panic para entrada inválida."
+    ],
+    "code": "#[derive(Debug, PartialEq, Eq)]\npub struct Money(u64);\n\nimpl Money {\n    pub fn new(cents: u64) -> Result<Self, &'static str> {\n        if cents == 0 { Err(\"amount must be positive\") }\n        else { Ok(Self(cents)) }\n    }\n\n    pub fn cents(&self) -> u64 {\n        self.0\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn accepts_positive_amount() {\n        assert_eq!(Money::new(150).unwrap().cents(), 150);\n    }\n\n    #[test]\n    fn rejects_zero() {\n        assert_eq!(Money::new(0), Err(\"amount must be positive\"));\n    }\n}",
+    "exercise": "Implemente um método de soma que use checked_add e preserve a invariância. Teste overflow.",
+    "java": "Classes/records com construtor validado e campos privados. BigDecimal para decimais com política de escala.",
+    "dotnet": "Classes, records, structs e propriedades; decimal pode fazer sentido para valores monetários com regras de escala.",
+    "ref": "https://doc.rust-lang.org/book/ch05-00-structs.html",
+    "extra": null
+  },
+  {
+    "group": "Modelagem e APIs",
+    "slug": "enums",
+    "title": "Enums, Option e estados válidos",
+    "minutes": 40,
+    "goal": "Modelar estados de domínio sem combinações inválidas.",
+    "concept": "Enums Rust podem carregar dados diferentes em cada variante. Option<T> descreve presença ou ausência; match permite tratar os estados de forma exaustiva. Modele o estado, não vários booleans contraditórios.",
+    "steps": [
+      "Modele uma cobrança como Pending, Paid ou Rejected com razão.",
+      "Teste cada estado terminal.",
+      "Use matches! para verificar rapidamente as variantes esperadas."
+    ],
+    "code": "#[derive(Debug, PartialEq, Eq)]\npub enum Payment {\n    Pending,\n    Paid { reference: String },\n    Rejected { reason: String },\n}\n\npub fn is_terminal(payment: &Payment) -> bool {\n    matches!(payment, Payment::Paid { .. } | Payment::Rejected { .. })\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn terminal_states() {\n        assert!(!is_terminal(&Payment::Pending));\n        assert!(is_terminal(&Payment::Paid { reference: \"p1\".into() }));\n        assert!(is_terminal(&Payment::Rejected { reason: \"limit\".into() }));\n    }\n}",
+    "exercise": "Implemente authorize(payment, reference) -> Result<Payment, ...> que só aceita Pending; teste uma transição repetida.",
+    "java": "Sealed interfaces com records e switch de padrões permitem implementar tipos algébricos; Optional representa ausência.",
+    "dotnet": "Records com hierarquia fechada por convenção e pattern matching; nullable references ajudam a descrever ausência.",
+    "ref": "https://doc.rust-lang.org/book/ch06-00-enums.html",
+    "extra": null
+  },
+  {
+    "group": "Modelagem e APIs",
+    "slug": "result-erros",
+    "title": "Result, operador ? e erros de domínio",
+    "minutes": 45,
+    "goal": "Diferenciar falha recuperável de quebra de invariantes.",
+    "concept": "Result<T,E> explicita sucesso e falha no tipo. O operador ? propaga erros compatíveis. panic! não deve representar uma rejeição de negócio esperada. Tipos de erro ajudam a evitar comparações por texto.",
+    "steps": [
+      "Escreva um teste de saldo insuficiente.",
+      "Modele o erro com enum e garanta que saldo não muda.",
+      "Adicione falha de valor zero e mantenha os casos independentes."
+    ],
+    "code": "#[derive(Debug, PartialEq, Eq)]\npub enum TransferError {\n    ZeroAmount,\n    InsufficientFunds,\n}\n\npub fn withdraw(balance: &mut u64, amount: u64) -> Result<(), TransferError> {\n    if amount == 0 {\n        return Err(TransferError::ZeroAmount);\n    }\n    *balance = balance.checked_sub(amount)\n        .ok_or(TransferError::InsufficientFunds)?;\n    Ok(())\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn insufficient_preserves_balance() {\n        let mut balance = 100;\n        assert_eq!(withdraw(&mut balance, 101), Err(TransferError::InsufficientFunds));\n        assert_eq!(balance, 100);\n    }\n\n    #[test]\n    fn accepts_valid_amount() {\n        let mut balance = 100;\n        assert_eq!(withdraw(&mut balance, 40), Ok(()));\n        assert_eq!(balance, 60);\n    }\n}",
+    "exercise": "Teste amount = 0. Modele uma transferência entre duas contas e preserve ambas em caso de erro.",
+    "java": "Exceções checked/unchecked e erros de domínio como tipos; o contrato pode ficar explícito usando um tipo de resultado.",
+    "dotnet": "Exceções são o padrão para falhas excepcionais; Result<T> de bibliotecas ou tipos próprios são alternativas para domínio.",
+    "ref": "https://doc.rust-lang.org/book/ch09-00-error-handling.html",
+    "extra": null
+  },
+  {
+    "group": "Modelagem e APIs",
+    "slug": "traits-generics",
+    "title": "Traits, generics e polimorfismo",
+    "minutes": 50,
+    "goal": "Separar comportamento abstrato de implementação concreta.",
+    "concept": "Traits descrevem comportamento. Generics com trait bounds permitem despacho estático; dyn Trait permite despacho dinâmico para traits compatíveis. Prefira abstrações que nascem de uma necessidade de substituição, não interfaces para tudo.",
+    "steps": [
+      "Defina o contrato FeePolicy.",
+      "Crie FlatFee e teste uma política simples.",
+      "Adicione uma política para clientes isentos sem mudar calculate_total."
+    ],
+    "code": "pub trait FeePolicy {\n    fn fee(&self, amount: u64) -> u64;\n}\n\npub struct FlatFee(pub u64);\n\nimpl FeePolicy for FlatFee {\n    fn fee(&self, _: u64) -> u64 { self.0 }\n}\n\npub fn calculate_total<P: FeePolicy>(policy: &P, amount: u64) -> Option<u64> {\n    amount.checked_add(policy.fee(amount))\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn adds_flat_fee() {\n        assert_eq!(calculate_total(&FlatFee(5), 100), Some(105));\n    }\n\n    #[test]\n    fn rejects_overflow() {\n        assert_eq!(calculate_total(&FlatFee(1), u64::MAX), None);\n    }\n}",
+    "exercise": "Crie NoFee e PercentageFee com aritmética validada; teste escolha da política. Compare &impl FeePolicy com &dyn FeePolicy.",
+    "java": "Interfaces e generics com erasure em Java; a JVM pode otimizar chamadas virtualizadas.",
+    "dotnet": "Interfaces e generics reificados na CLR; structs e interfaces podem envolver boxing dependendo do uso.",
+    "ref": "https://doc.rust-lang.org/book/ch10-02-traits.html",
+    "extra": null
+  },
+  {
+    "group": "Modelagem e APIs",
+    "slug": "iterators-closures",
+    "title": "Iterators e closures",
+    "minutes": 40,
+    "goal": "Transformar e agregar coleções sem loops imperativos desnecessários.",
+    "concept": "Iterators são preguiçosos até consumo por collect, sum, fold etc. Closures capturam o ambiente conforme o uso. iter empresta valores; into_iter consome a coleção de propriedade; iter_mut empresta mutavelmente.",
+    "steps": [
+      "Escreva um teste filtrando transações aprovadas.",
+      "Componha filter e map; use sum ou try_fold para terminar.",
+      "Teste lista vazia e overflow na agregação."
+    ],
+    "code": "pub fn approved_total(items: &[(u64, bool)]) -> Option<u64> {\n    items.iter()\n        .filter(|item| item.1)\n        .map(|item| item.0)\n        .try_fold(0_u64, u64::checked_add)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn ignores_rejected_items() {\n        assert_eq!(approved_total(&[(100, true), (500, false), (40, true)]), Some(140));\n    }\n\n    #[test]\n    fn checks_limits() {\n        assert_eq!(approved_total(&[]), Some(0));\n        assert_eq!(approved_total(&[(u64::MAX, true), (1, true)]), None);\n    }\n}",
+    "exercise": "Retorne uma coleção ordenada dos IDs aprovados e sem duplicatas. Compare iter e into_iter.",
+    "java": "Streams: stream().filter(...).map(...).reduce(...), operações intermediárias lazy.",
+    "dotnet": "LINQ: Where, Select, Aggregate; avaliar materialização e execução adiada.",
+    "ref": "https://doc.rust-lang.org/book/ch13-00-functional-features.html",
+    "extra": null
+  },
+  {
+    "group": "Modelagem e APIs",
+    "slug": "modulos-io",
+    "title": "Módulos, visibilidade e I/O",
+    "minutes": 45,
+    "goal": "Separar parsing puro de entrada e saída e expor contratos pequenos.",
+    "concept": "Módulos controlam caminhos e visibilidade; pub expõe itens, pub(crate) limita ao crate. A biblioteca padrão oferece Read e Write para abstrair fontes e destinos. Tests podem usar buffers em memória.",
+    "steps": [
+      "Teste entrada válida com Cursor, sem arquivo real.",
+      "Propague erro de leitura via Result.",
+      "Mantenha regras de parsing testáveis separadas do adaptador de arquivos."
+    ],
+    "code": "use std::io::{self, BufRead};\n\npub fn nonempty_lines(input: impl BufRead) -> io::Result<Vec<String>> {\n    let mut found = Vec::new();\n    for line in input.lines() {\n        let line = line?;\n        if !line.trim().is_empty() {\n            found.push(line.trim().to_owned());\n        }\n    }\n    Ok(found)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n    use std::io::Cursor;\n\n    #[test]\n    fn ignores_blank_lines() {\n        let input = Cursor::new(\" a\\n\\n b \\n\");\n        assert_eq!(nonempty_lines(input).unwrap(), vec![\"a\", \"b\"]);\n    }\n\n    #[test]\n    fn empty_input() {\n        assert!(nonempty_lines(Cursor::new(\"\")).unwrap().is_empty());\n    }\n}",
+    "exercise": "Crie um binário CLI com std::env::args e BufReader<File>. Teste entrada inválida; não faça exit dentro da biblioteca.",
+    "java": "Packages e modificadores de acesso; BufferedReader e StringReader permitem injetar entradas em testes.",
+    "dotnet": "Namespaces e assembly visibility; TextReader e StringReader permitem separar parsing de arquivos.",
+    "ref": "https://doc.rust-lang.org/book/ch07-00-managing-growing-projects-with-packages-crates-and-modules.html",
+    "extra": null
+  },
+  {
+    "group": "Qualidade e testes",
+    "slug": "testes-integracao",
+    "title": "Testes unitários e de integração",
+    "minutes": 35,
+    "goal": "Escolher o nível de teste de acordo com o contrato.",
+    "concept": "Testes unitários exercitam pequenas regras isoladas; testes em tests/ acessam a API pública do crate como consumidor. Documentação executável com doctests também valida exemplos. Evite testar detalhes internos sem necessidade.",
+    "steps": [
+      "Defina um comportamento público para desconto.",
+      "Adicione casos de fronteira e entrada inválida.",
+      "Mova um teste de contrato para labs/tests/coupon.rs e execute cargo test."
+    ],
+    "code": "/// Desconta uma porcentagem inteira, arredondando para baixo o desconto.\npub fn discounted_price(cents: u64, percentage: u8) -> Option<u64> {\n    if percentage > 100 { return None; }\n    let discount = (u128::from(cents) * u128::from(percentage)) / 100;\n    Some(cents - discount as u64)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn rounds_discount_down() {\n        assert_eq!(discounted_price(99, 10), Some(90));\n    }\n\n    #[test]\n    fn rejects_invalid_percent() {\n        assert_eq!(discounted_price(100, 101), None);\n    }\n}",
+    "exercise": "Adicione testes de contrato para 0%, 100% e u64::MAX. Rode cargo test --doc e adicione um exemplo doctest documentado.",
+    "java": "JUnit unitário e testes de integração com Maven Failsafe/Spring Boot Test.",
+    "dotnet": "xUnit/NUnit; projetos de teste separados, WebApplicationFactory para integração ASP.NET Core.",
+    "ref": "https://doc.rust-lang.org/book/ch11-03-test-organization.html",
+    "extra": null
+  },
+  {
+    "group": "Qualidade e testes",
+    "slug": "test-doubles",
+    "title": "Injeção de dependências e test doubles",
+    "minutes": 50,
+    "goal": "Testar serviços sem rede, relógio ou banco real.",
+    "concept": "Defina um trait para a dependência externa, injete uma implementação concreta e use fake em testes. Mocks validam interações; stubs fornecem respostas pré-configuradas; fakes implementam uma versão simplificada da interface.",
+    "steps": [
+      "Teste um caso existente com um repositório fake.",
+      "Teste ausência de cliente.",
+      "Evite introduzir um framework de DI só para criar instâncias de structs."
+    ],
+    "code": "pub trait CustomerRepository {\n    fn exists(&self, id: &str) -> bool;\n}\n\npub fn can_open_account<R: CustomerRepository>(repo: &R, id: &str) -> bool {\n    !id.is_empty() && !repo.exists(id)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    struct FakeRepo;\n\n    impl CustomerRepository for FakeRepo {\n        fn exists(&self, id: &str) -> bool { id == \"registered\" }\n    }\n\n    #[test]\n    fn existing_customer_cannot_open() {\n        assert!(!can_open_account(&FakeRepo, \"registered\"));\n    }\n\n    #[test]\n    fn new_customer_can_open() {\n        assert!(can_open_account(&FakeRepo, \"new\"));\n    }\n}",
+    "exercise": "Modele um Clock trait, injete um fake com horário determinístico e teste expiração de um token sem sleep.",
+    "java": "Interfaces, injeção por construtor; Mockito ou fake escrito à mão.",
+    "dotnet": "Interfaces e constructor injection; Moq, NSubstitute ou implementação fake.",
+    "ref": "https://doc.rust-lang.org/book/ch10-02-traits.html",
+    "extra": null
+  },
+  {
+    "group": "Qualidade e testes",
+    "slug": "propriedades",
+    "title": "Testes de propriedades e casos-limite",
+    "minutes": 40,
+    "goal": "Separar exemplos específicos de invariantes gerais.",
+    "concept": "Uma propriedade expressa uma regra que deve valer para uma família de entradas. Testes enumerados ilustram a ideia; bibliotecas como proptest automatizam geração e redução de casos. Uma amostra finita não é prova matemática.",
+    "steps": [
+      "Teste clamp com limites conhecidos.",
+      "Enumere entradas incluindo extremos de i32.",
+      "Verifique a propriedade de idempotência da operação."
+    ],
+    "code": "pub fn normalize(value: i32) -> i32 {\n    value.clamp(0, 100)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn output_is_in_range() {\n        for value in [i32::MIN, -1, 0, 1, 99, 100, 101, i32::MAX] {\n            let result = normalize(value);\n            assert!((0..=100).contains(&result));\n            assert_eq!(normalize(result), result);\n        }\n    }\n\n    #[test]\n    fn preserves_valid_values() {\n        for value in 0..=100 {\n            assert_eq!(normalize(value), value);\n        }\n    }\n}",
+    "exercise": "Adicione proptest como dev-dependency e gere any::<i32>(). Verifique idempotência, limites e preservação das entradas válidas.",
+    "java": "jqwik para property-based testing no ecossistema JUnit.",
+    "dotnet": "FsCheck gera entradas para propriedades; também é usado com testes .NET.",
+    "ref": "https://proptest-rs.github.io/proptest/",
+    "extra": null
+  },
+  {
+    "group": "Concorrência",
+    "slug": "threads",
+    "title": "Threads, move e join",
+    "minutes": 45,
+    "goal": "Executar trabalho paralelo e recolher resultados sem dados compartilhados.",
+    "concept": "std::thread::spawn cria uma thread do sistema operacional. A closure move permite transferir propriedade dos dados para a thread. join aguarda conclusão e devolve um Result. Paralelismo não garante melhoria: trabalho e overhead importam.",
+    "steps": [
+      "Teste a soma de uma coleção.",
+      "Mova os dados para uma thread e retorne o total no join.",
+      "Adicione uma entrada vazia; evite sleep como mecanismo de sincronização."
+    ],
+    "code": "use std::thread;\n\npub fn parallel_sum(numbers: Vec<i32>) -> i64 {\n    let worker = thread::spawn(move || {\n        numbers.into_iter().map(i64::from).sum::<i64>()\n    });\n    worker.join().expect(\"worker panicked\")\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn sums_values() {\n        assert_eq!(parallel_sum(vec![1, 2, 3]), 6);\n    }\n\n    #[test]\n    fn empty() {\n        assert_eq!(parallel_sum(vec![]), 0);\n    }\n}",
+    "exercise": "Divida os dados em duas partes e execute cada parte em uma thread. Meça o overhead antes de paralelizar tarefas pequenas.",
+    "java": "Thread, ExecutorService; virtual threads são voltadas à escala de I/O, não aceleração automática de CPU.",
+    "dotnet": "Task.Run e Parallel são opções para CPU-bound; async/await não significa criar nova thread.",
+    "ref": "https://doc.rust-lang.org/book/ch16-01-threads.html",
+    "extra": null
+  },
+  {
+    "group": "Concorrência",
+    "slug": "arc-mutex",
+    "title": "Estado compartilhado: Arc e Mutex",
+    "minutes": 50,
+    "goal": "Proteger uma atualização compartilhada entre threads.",
+    "concept": "Arc compartilha propriedade; Mutex protege acesso exclusivo ao valor. Send e Sync descrevem propriedades de envio e compartilhamento entre threads. Rust seguro previne data races, mas ainda pode ter deadlocks, livelocks e erros lógicos.",
+    "steps": [
+      "Teste várias atualizações e confira o total.",
+      "Use Arc::clone para distribuir donos da mesma contagem.",
+      "Segure o lock apenas durante a atualização e aguarde todos os workers."
+    ],
+    "code": "use std::sync::{Arc, Mutex};\nuse std::thread;\n\npub fn increment_all(workers: usize) -> usize {\n    let count = Arc::new(Mutex::new(0));\n    let mut handles = Vec::new();\n    for _ in 0..workers {\n        let count = Arc::clone(&count);\n        handles.push(thread::spawn(move || {\n            *count.lock().expect(\"poisoned lock\") += 1;\n        }));\n    }\n    for handle in handles {\n        handle.join().expect(\"worker panicked\");\n    }\n    let result = *count.lock().expect(\"poisoned lock\");\n    result\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn no_lost_updates() {\n        assert_eq!(increment_all(20), 20);\n        assert_eq!(increment_all(0), 0);\n    }\n}",
+    "exercise": "Implemente a versão com AtomicUsize e compare o contrato. Discuta por que duas operações atômicas não garantem uma transação composta.",
+    "java": "synchronized, ReentrantLock, AtomicInteger; cuidado com atomicidade de operações compostas.",
+    "dotnet": "lock, Interlocked, ConcurrentDictionary; o lock deve proteger toda a invariância.",
+    "ref": "https://doc.rust-lang.org/book/ch16-03-shared-state.html",
+    "extra": null
+  },
+  {
+    "group": "Concorrência",
+    "slug": "channels",
+    "title": "Channels e comunicação entre threads",
+    "minutes": 45,
+    "goal": "Transferir mensagens com backpressure básica.",
+    "concept": "Um channel separa produtor de consumidor. sync_channel limita a fila: um envio pode bloquear quando o buffer está cheio. O receiver termina a iteração quando todos os senders são descartados. Isso é comunicação em memória, não mensageria durável.",
+    "steps": [
+      "Teste que todas as mensagens chegam.",
+      "Crie um buffer de tamanho 1 para ilustrar backpressure.",
+      "Consuma a fila antes do join para evitar esperar por um produtor bloqueado."
+    ],
+    "code": "use std::{sync::mpsc, thread};\n\npub fn process(values: Vec<i32>) -> Vec<i32> {\n    let (tx, rx) = mpsc::sync_channel(1);\n    let worker = thread::spawn(move || {\n        for value in values {\n            if tx.send(value).is_err() { break; }\n        }\n    });\n    let received: Vec<_> = rx.into_iter().collect();\n    worker.join().expect(\"worker panicked\");\n    received\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn preserves_fifo_for_one_sender() {\n        assert_eq!(process(vec![1, 2, 3]), vec![1, 2, 3]);\n    }\n\n    #[test]\n    fn terminates_when_sender_drops() {\n        assert!(process(vec![]).is_empty());\n    }\n}",
+    "exercise": "Adicione dois produtores e compare o conjunto recebido, sem assumir ordem global. Modele encerramento quando o receptor é descartado.",
+    "java": "BlockingQueue, ArrayBlockingQueue para buffer limitado e backpressure.",
+    "dotnet": "System.Threading.Channels com Channel.CreateBounded<T>.",
+    "ref": "https://doc.rust-lang.org/book/ch16-02-message-passing.html",
+    "extra": null
+  },
+  {
+    "group": "Concorrência",
+    "slug": "async-tokio",
+    "title": "Async/await, Tokio e timeout",
+    "minutes": 55,
+    "goal": "Distinguir futuro assíncrono, runtime e bloqueio.",
+    "concept": "Uma função async produz um Future; o runtime executa a tarefa cooperativamente quando ela é agendada. Evite chamadas bloqueantes longas dentro de uma tarefa async. Timeout e cancelamento não desfazem automaticamente efeitos externos já realizados.",
+    "steps": [
+      "Abra projects/payment-api/src/async_lab.rs.",
+      "Execute cargo test --manifest-path projects/payment-api/Cargo.toml async_lab.",
+      "Observe timeout usando um Future pendente (um teste sem dependência de rede).",
+      "Verifique concorrência com join!; para CPU-bound avalie spawn_blocking ou uma pool própria."
+    ],
+    "code": "",
+    "exercise": "Substitua o Future pendente por duas operações de I/O simuladas; injete uma dependência e teste a política de timeout. Não use a mesma operação de pagamento em retries sem idempotência.",
+    "java": "CompletableFuture e virtual threads são modelos diferentes: futures encadeiam resultados e virtual threads permitem código bloqueante escalável para I/O.",
+    "dotnet": "Task<T>, async/await e CancellationToken; cancelamento é cooperativo e efeitos externos podem já ocorrer.",
+    "ref": "https://tokio.rs/tokio/tutorial",
+    "extra": "O código executável está em projects/payment-api/src/async_lab.rs. Tokio não faz parte da biblioteca padrão."
+  },
+  {
+    "group": "Arquitetura e produção",
+    "slug": "hexagonal",
+    "title": "Arquitetura hexagonal e portas",
+    "minutes": 55,
+    "goal": "Manter domínio independente da infraestrutura.",
+    "concept": "Portas descrevem as capacidades externas de que o caso de uso precisa. Adaptadores implementam as portas. As dependências apontam para o domínio/aplicação, não para HTTP ou SQL. Um trait não é automaticamente uma arquitetura hexagonal: mantenha a fronteira de negócio coerente.",
+    "steps": [
+      "Modele uma porta de reserva de fundos.",
+      "Teste o caso de uso com fake e falha de infraestrutura.",
+      "Não exponha tipos de banco ou HTTP no contrato de domínio."
+    ],
+    "code": "#[derive(Debug, PartialEq, Eq)]\npub enum ReserveError { Unavailable, Rejected }\n\npub trait Ledger {\n    fn reserve(&mut self, cents: u64) -> Result<(), ReserveError>;\n}\n\npub fn reserve_funds<L: Ledger>(ledger: &mut L, cents: u64) -> Result<(), ReserveError> {\n    if cents == 0 { return Err(ReserveError::Rejected); }\n    ledger.reserve(cents)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    struct MemoryLedger(u64);\n    impl Ledger for MemoryLedger {\n        fn reserve(&mut self, cents: u64) -> Result<(), ReserveError> {\n            self.0 = self.0.checked_sub(cents).ok_or(ReserveError::Rejected)?;\n            Ok(())\n        }\n    }\n\n    #[test]\n    fn reserves_only_available_funds() {\n        let mut ledger = MemoryLedger(150);\n        assert_eq!(reserve_funds(&mut ledger, 100), Ok(()));\n        assert_eq!(reserve_funds(&mut ledger, 51), Err(ReserveError::Rejected));\n        assert_eq!(ledger.0, 50);\n    }\n}",
+    "exercise": "Crie um adaptador que devolve Unavailable e teste que a falha não é convertida em saldo insuficiente. Desenhe as dependências domínio ← aplicação ← infraestrutura.",
+    "java": "Porta Java interface, serviço de aplicação e adapters Spring/JPA; regras de negócio sem anotações de infraestrutura.",
+    "dotnet": "Porta interface, use case e adapters ASP.NET Core/EF Core com DI por construtor.",
+    "ref": "https://doc.rust-lang.org/book/ch10-02-traits.html",
+    "extra": null
+  },
+  {
+    "group": "Arquitetura e produção",
+    "slug": "idempotencia",
+    "title": "Idempotência em pagamentos",
+    "minutes": 60,
+    "goal": "Executar uma operação de negócio uma única vez por chave e detectar conflitos.",
+    "concept": "Uma chave de idempotência identifica a intenção do cliente. Repetir a mesma chave e payload deve retornar o resultado anterior; usar a mesma chave com dados diferentes deve falhar. Em produção, registro e efeito precisam de garantias transacionais; o exemplo em memória não resolve múltiplas réplicas.",
+    "steps": [
+      "Escreva um teste para duas chamadas iguais.",
+      "Persista a chave junto ao payload e ao resultado dentro da mesma operação lógica.",
+      "Teste chave reutilizada com outro valor."
+    ],
+    "code": "use std::collections::HashMap;\n\n#[derive(Debug, PartialEq, Eq)]\npub enum Error { Conflict, InvalidAmount }\n\n#[derive(Default)]\npub struct Payments {\n    accepted: HashMap<String, u64>,\n}\n\nimpl Payments {\n    pub fn submit(&mut self, key: &str, amount: u64) -> Result<u64, Error> {\n        if amount == 0 || key.is_empty() { return Err(Error::InvalidAmount); }\n        if let Some(&previous) = self.accepted.get(key) {\n            return if previous == amount { Ok(previous) } else { Err(Error::Conflict) };\n        }\n        self.accepted.insert(key.to_owned(), amount);\n        Ok(amount)\n    }\n\n    pub fn count(&self) -> usize {\n        self.accepted.len()\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn repeated_request_does_not_duplicate_effect() {\n        let mut payments = Payments::default();\n        assert_eq!(payments.submit(\"key-1\", 100), Ok(100));\n        assert_eq!(payments.submit(\"key-1\", 100), Ok(100));\n        assert_eq!(payments.count(), 1);\n        assert_eq!(payments.submit(\"key-1\", 200), Err(Error::Conflict));\n    }\n}",
+    "exercise": "Proponha uma tabela SQL com chave única por cliente, hash do payload e resposta. Escreva testes de corrida e de queda após commit antes da resposta.",
+    "java": "Spring @Transactional com restrição única no banco; não resolva idempotência só com ConcurrentHashMap.",
+    "dotnet": "EF Core transação e índice único; distribuições com várias instâncias exigem persistência compartilhada.",
+    "ref": "https://doc.rust-lang.org/std/collections/struct.HashMap.html",
+    "extra": null
+  },
+  {
+    "group": "Arquitetura e produção",
+    "slug": "eventos-outbox",
+    "title": "Eventos, outbox e consumidores idempotentes",
+    "minutes": 55,
+    "goal": "Modelar duplicatas esperadas em processamento orientado a eventos.",
+    "concept": "Entrega at-least-once significa que duplicatas são possíveis; consumidor deve tornar o efeito idempotente. Transactional outbox registra evento e mudança de estado na mesma transação; publicação posterior ainda pode repetir. O modelo abaixo é somente em memória.",
+    "steps": [
+      "Escreva teste aplicando o mesmo evento duas vezes.",
+      "Registre eventos processados junto do saldo.",
+      "Teste overflow garantindo que o evento seja reprocessável."
+    ],
+    "code": "use std::collections::HashSet;\n\n#[derive(Default)]\npub struct Projection {\n    seen: HashSet<String>,\n    total: u64,\n}\n\nimpl Projection {\n    pub fn apply(&mut self, event_id: &str, amount: u64) -> Option<u64> {\n        if self.seen.contains(event_id) { return Some(self.total); }\n        let next = self.total.checked_add(amount)?;\n        self.seen.insert(event_id.to_owned());\n        self.total = next;\n        Some(next)\n    }\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn duplicates_do_not_inflate_projection() {\n        let mut state = Projection::default();\n        assert_eq!(state.apply(\"e1\", 10), Some(10));\n        assert_eq!(state.apply(\"e1\", 10), Some(10));\n        assert_eq!(state.apply(\"e2\", 20), Some(30));\n    }\n}",
+    "exercise": "Desenhe a tabela inbox e a restrição única (consumer_id, event_id). Descreva commit de offset Kafka após efeito durável e DLQ para erro não recuperável.",
+    "java": "Spring Kafka: consumer group, commit e transações. Outbox não garante ausência de redelivery.",
+    "dotnet": ".NET: clientes Kafka como Confluent.Kafka ou abstrações; mantenha o identificador do evento no contrato.",
+    "ref": "https://doc.rust-lang.org/std/collections/struct.HashSet.html",
+    "extra": null
+  },
+  {
+    "group": "Arquitetura e produção",
+    "slug": "resiliencia",
+    "title": "Retry, limites e observabilidade",
+    "minutes": 50,
+    "goal": "Planejar retries apenas em falhas transitórias e com orçamento.",
+    "concept": "Retry pode amplificar carga ou repetir efeitos. Limite tentativas, use backoff com jitter, timeout total e idempotência quando necessário. Logs estruturados, métricas de latência e erro, e traces ajudam a observar o comportamento real.",
+    "steps": [
+      "Teste que falha transitória pode ser recuperada.",
+      "Teste que erro permanente não dispara outra tentativa.",
+      "Separe a estratégia de espera real do teste de política."
+    ],
+    "code": "#[derive(Debug, PartialEq, Eq)]\npub enum Error { Transient, Permanent }\n\npub fn retry<T>(attempts: usize, mut action: impl FnMut() -> Result<T, Error>) -> Result<T, Error> {\n    for _ in 0..attempts {\n        match action() {\n            Ok(value) => return Ok(value),\n            Err(Error::Permanent) => return Err(Error::Permanent),\n            Err(Error::Transient) => {}\n        }\n    }\n    Err(Error::Transient)\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn recovers_transient_failure() {\n        let mut calls = 0;\n        let result = retry(3, || {\n            calls += 1;\n            if calls == 1 { Err(Error::Transient) } else { Ok(42) }\n        });\n        assert_eq!(result, Ok(42));\n        assert_eq!(calls, 2);\n    }\n\n    #[test]\n    fn permanent_failure_stops() {\n        let mut calls = 0;\n        let result: Result<(), Error> = retry(3, || {\n            calls += 1;\n            Err(Error::Permanent)\n        });\n        assert_eq!(result, Err(Error::Permanent));\n        assert_eq!(calls, 1);\n    }\n}",
+    "exercise": "Injete um Sleeper fake e teste a sequência de backoff, o orçamento de tempo e zero tentativas. Defina métricas de erro e p95/p99 por endpoint.",
+    "java": "Resilience4j, Micrometer e OpenTelemetry; retries devem respeitar timeout/semântica da operação.",
+    "dotnet": "Polly/Microsoft.Extensions.Resilience, ILogger e OpenTelemetry; evite retries duplicados por camada.",
+    "ref": "https://doc.rust-lang.org/std/time/struct.Duration.html",
+    "extra": null
+  },
+  {
+    "group": "Arquitetura e produção",
+    "slug": "performance",
+    "title": "Performance, benchmarking e segurança",
+    "minutes": 50,
+    "goal": "Medir custos em vez de presumir superioridade de linguagem.",
+    "concept": "Rust compila código nativo e não exige GC, mas pode alocar, copiar, bloquear e consumir muita memória. Meça build release, throughput, latência p95/p99, RSS e CPU com entradas iguais. Em código seguro o compilador impede várias classes de falha de memória; unsafe e dependências merecem revisão.",
+    "steps": [
+      "Teste equivalência de duas implementações antes de comparar tempo.",
+      "Use cargo test --release e cargo clippy; para medir, use Criterion com entradas representativas.",
+      "Registre hardware, versão de compilador, warmup e distribuição de latências."
+    ],
+    "code": "pub fn expensive_copy(input: &[u64]) -> Vec<u64> {\n    input.to_vec()\n}\n\npub fn borrowed_view(input: &[u64]) -> &[u64] {\n    input\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn both_deliver_same_read_result() {\n        let input = [1, 2, 3];\n        assert_eq!(expensive_copy(&input).as_slice(), borrowed_view(&input));\n    }\n}",
+    "exercise": "Crie um benchmark Criterion para cópia versus empréstimo em vetores de 1k e 1M elementos. Compare somente contratos equivalentes; não publique números inventados.",
+    "java": "JMH para microbenchmarks; JVM tem aquecimento e ajustes de GC; JFR ajuda a investigar.",
+    "dotnet": "BenchmarkDotNet para microbenchmarks; examine GC, alocações, JIT e opções AOT.",
+    "ref": "https://doc.rust-lang.org/cargo/commands/cargo-bench.html",
+    "extra": null
+  },
+  {
+    "group": "Projeto final",
+    "slug": "api-pagamentos",
+    "title": "API de pagamentos com Axum",
+    "minutes": 65,
+    "goal": "Construir uma API HTTP testável que reutiliza o domínio idempotente.",
+    "concept": "Axum permite criar rotas a partir de handlers assíncronos; Tokio fornece o runtime. O estado em memória do exemplo é didático. O handler mapeia resultados de domínio em status HTTP. Não use a API para movimentar dinheiro real.",
+    "steps": [
+      "Abra projects/payment-api e rode cargo test --manifest-path projects/payment-api/Cargo.toml.",
+      "Examine os testes HTTP sem abrir porta real, usando tower::ServiceExt::oneshot.",
+      "Rode cargo run --manifest-path projects/payment-api/Cargo.toml e envie POST /payments.",
+      "Teste conflito de idempotência, valor inválido e resposta de sucesso."
+    ],
+    "code": "",
+    "exercise": "Adicione um teste para JSON malformado; implemente um repositório persistente PostgreSQL com índice único, autenticação e limites de requisição antes de considerar produção.",
+    "java": "Spring Boot: @RestController, record DTO, HTTP status mapeado em ResponseEntity e testes MockMvc/WebTestClient.",
+    "dotnet": "ASP.NET Core Minimal APIs, DI, DTO record e WebApplicationFactory para contratos HTTP.",
+    "ref": "https://docs.rs/axum/latest/axum/",
+    "extra": "Veja o código completo em projects/payment-api/src/lib.rs. A persistência, autenticação e movimentação financeira real não fazem parte da implementação."
+  },
+  {
+    "group": "Projeto final",
+    "slug": "evolucao-producao",
+    "title": "Do laboratório à produção",
+    "minutes": 50,
+    "goal": "Transformar o exercício em um projeto de arquitetura com critérios de aceite.",
+    "concept": "Deploy de uma API não se confunde com deploy deste site estático. Para laboratório use container local; para ambiente produtivo escolha runtime apropriado, banco persistente, secrets, TLS, autenticação, autorização, observabilidade e gestão de incidentes.",
+    "steps": [
+      "Defina ADRs sobre persistência, idempotência, observabilidade e concorrência.",
+      "Crie plano de testes: unidade, integração de banco, contrato, concorrência e carga.",
+      "Implemente um pipeline que compile, rode fmt/clippy/test e audite dependências.",
+      "Compare a API Rust com uma implementação equivalente em Spring Boot e ASP.NET Core sob o mesmo cenário."
+    ],
+    "code": "",
+    "exercise": "Proposta de desafio: consumidores Kafka com outbox, PostgreSQL, retry limitado, DLQ e testes de contrato. Entregue README com diagrama, hipóteses e métricas. Esses itens são próximos passos, não recursos implementados.",
+    "java": "Use Java 25, Spring Boot, JUnit, Micrometer e Testcontainers como baseline.",
+    "dotnet": "Use C#/.NET, ASP.NET Core, xUnit, OpenTelemetry e Testcontainers como outra baseline.",
+    "ref": "https://doc.rust-lang.org/cargo/guide/continuous-integration.html",
+    "extra": null
+  }
+]

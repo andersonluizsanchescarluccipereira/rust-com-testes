@@ -1,0 +1,27 @@
+//! Laboratórios independentes e testáveis de Rust.
+pub mod primeiro_teste;
+pub mod tipos_funcoes;
+pub mod controle_fluxo;
+pub mod strings_unicode;
+pub mod colecoes;
+pub mod ownership;
+pub mod borrowing;
+pub mod lifetimes;
+pub mod smart_pointers;
+pub mod structs;
+pub mod enums;
+pub mod result_erros;
+pub mod traits_generics;
+pub mod iterators_closures;
+pub mod testes_integracao;
+pub mod test_doubles;
+pub mod propriedades;
+pub mod threads;
+pub mod arc_mutex;
+pub mod channels;
+pub mod hexagonal;
+pub mod idempotencia;
+pub mod eventos_outbox;
+pub mod resiliencia;
+pub mod performance;
+pub mod modulos_io;

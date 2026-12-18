@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aprenda Rust com testes automatizados e arquitetura de software. Uma trilha prática para desenvolvedores Java e .NET.">
+  <title>Rust Engineering Lab — Aprenda Rust com testes</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir para o conteúdo</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="icon-button menu-toggle" id="menu-toggle" aria-label="Abrir navegação" aria-expanded="false">☰</button>
+      <a class="brand" href="#inicio"><span class="brand-icon">R<span>_</span></span><span>Rust<span class="brand-accent"> Engineering Lab</span></span></a>
+      <nav class="topnav" aria-label="Principal"><a href="#inicio">Trilha</a><a href="#comparativo">Java e .NET</a><a href="#projetos">Projetos</a></nav>
+      <div class="header-actions"><button id="theme-toggle" class="icon-button" aria-label="Alternar tema" title="Alternar tema">◐</button><button id="search-toggle" class="search-button"><span aria-hidden="true">⌕</span> <span>Buscar</span><kbd>/</kbd></button></div>
+    </div>
+  </header>
+  <div class="layout">
+    <aside id="sidebar" class="sidebar" aria-label="Conteúdo da trilha">
+      <div class="sidebar-progress"><p>Seu progresso <span id="progress-count">0%</span></p><div class="progress-track" role="progressbar" aria-label="Progresso da trilha" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progress-bar"></span></div><small id="progress-detail">0 capítulos concluídos</small></div>
+      <nav id="course-nav"></nav>
+      <div class="sidebar-foot">Rust 2024 Edition · Aprenda no seu ritmo</div>
+    </aside>
+    <div id="backdrop" class="backdrop" hidden></div>
+    <main id="main" tabindex="-1"><div class="loading">Carregando a trilha…</div></main>
+  </div>
+  <dialog id="search-dialog"><form method="dialog" class="dialog-head"><label for="search-input">Buscar na trilha</label><button class="icon-button" aria-label="Fechar">×</button></form><input id="search-input" placeholder="Ownership, testes, Kafka…" autocomplete="off"><div id="search-results" aria-live="polite"></div></dialog>
+  <noscript>Este site utiliza JavaScript para navegar entre os capítulos. Habilite-o para continuar. O conteúdo também está disponível no arquivo content/lessons.json do repositório.</noscript>
+</body>
+</html>

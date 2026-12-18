@@ -1,0 +1,25 @@
+name: Verify labs and website
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm run build
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable
+      - run: cargo test --manifest-path labs/Cargo.toml
+      - run: cargo test --manifest-path projects/payment-api/Cargo.toml
+      - run: cargo clippy --manifest-path labs/Cargo.toml --all-targets
+      - run: cargo clippy --manifest-path projects/payment-api/Cargo.toml --all-targets
